@@ -6,9 +6,15 @@ interface GradeTableProps {
   records: GradeRecord[];
   statusFilter: 'all' | 'passed' | 'failed';
   onStatusChange: (status: 'all' | 'passed' | 'failed') => void;
+  assignmentThresholds: Record<string, number>;
 }
 
-export const GradeTable: React.FC<GradeTableProps> = ({ records, statusFilter, onStatusChange }) => {
+export const GradeTable: React.FC<GradeTableProps> = ({ 
+  records, 
+  statusFilter, 
+  onStatusChange,
+  assignmentThresholds
+}) => {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
@@ -64,7 +70,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({ records, statusFilter, o
           </thead>
           <tbody className="divide-y divide-slate-100">
             {paginatedRecords.map((record, index) => {
-              const passed = record.score >= (record.passingScore || 75);
+              const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 75;
+              const passed = record.score >= threshold;
               return (
                 <tr key={index} className="hover:bg-slate-50/30 transition-colors duration-200">
                   <td className="px-6 py-4 text-sm font-medium text-slate-900">{record.studentId}</td>

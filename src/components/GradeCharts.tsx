@@ -9,18 +9,20 @@ import { GradeRecord } from '../types';
 interface GradeChartsProps {
   records: GradeRecord[];
   allAssignmentIds: string[];
+  assignmentThresholds: Record<string, number>;
 }
 
 const COLORS = ['#10b981', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6'];
 
-export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignmentIds }) => {
+export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignmentIds, assignmentThresholds }) => {
   // 1. Pass Percentage per Assignment (Bar Chart)
   const assignmentData = records.reduce((acc: any, record) => {
     if (!acc[record.assignmentId]) {
       acc[record.assignmentId] = { name: record.assignmentId, total: 0, passed: 0 };
     }
     acc[record.assignmentId].total += 1;
-    if (record.score >= (record.passingScore || 75)) {
+    const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 75;
+    if (record.score >= threshold) {
       acc[record.assignmentId].passed += 1;
     }
     return acc;
@@ -33,7 +35,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
   }));
 
   // 2. Overall Pass vs Fail (Pie Chart)
-  const passCount = records.filter(r => r.score >= (r.passingScore || 75)).length;
+  const passCount = records.filter(r => r.score >= (assignmentThresholds[r.assignmentId] || r.passingScore || 75)).length;
   const failCount = records.length - passCount;
   const pieData = [
     { name: 'Passed', value: passCount },
@@ -54,7 +56,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
         name: id,
         avgScore: avgScore,
         fullMark: 100,
-        threshold: 75 // Passing threshold reference
+        threshold: assignmentThresholds[id] || 75 // Dynamic passing threshold reference
       };
     });
 
@@ -67,7 +69,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
       return padded;
     }
     return data;
-  }, [records, allAssignmentIds]);
+  }, [records, allAssignmentIds, assignmentThresholds]);
 
   const hasData = records.length > 0;
 
@@ -141,7 +143,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full bg-rose-400"></div>
-              <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Target (75)</span>
+              <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Passing Grade</span>
             </div>
           </div>
         </div>

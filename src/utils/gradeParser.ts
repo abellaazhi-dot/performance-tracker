@@ -19,16 +19,38 @@ export const parseGradeFile = async (file: File): Promise<GradeRecord[]> => {
       rows.push(rowData);
     });
 
-    if (rows.length < 2) return [];
+    if (rows.length < 1) return [];
 
-    const headers = rows[0].map(h => String(h || '').toLowerCase().replace(/[\s_]/g, ''));
-    const dataRows = rows.slice(1);
+    // Find the header row by looking for common keywords
+    let headerIndex = -1;
+    const commonKeywords = ['studentid', 'studentno', 'courseid', 'course', 'assignmentid', 'assignment', 'score', 'points'];
+    
+    for (let i = 0; i < Math.min(rows.length, 10); i++) {
+      const row = rows[i].map(h => String(h || '').toLowerCase().replace(/[\s_]/g, ''));
+      if (commonKeywords.some(keyword => row.some(cell => cell.includes(keyword)))) {
+        headerIndex = i;
+        break;
+      }
+    }
+
+    if (headerIndex === -1) {
+      // Fallback to first row if no keywords found
+      headerIndex = 0;
+    }
+
+    const headers = rows[headerIndex].map(h => String(h || '').toLowerCase().replace(/[\s_]/g, ''));
+    const dataRows = rows.slice(headerIndex + 1);
 
     const records: GradeRecord[] = dataRows.map((row) => {
       const findValue = (keys: string[]) => {
         const index = headers.findIndex(h => keys.some(search => h.includes(search.toLowerCase())));
         return index !== -1 ? row[index] : undefined;
       };
+
+      const studentId = String(findValue(['studentid', 'studentno', 'id']) || '');
+      const courseId = String(findValue(['courseid', 'course', 'subject']) || '');
+      
+      if (!studentId || !courseId) return null;
 
       const scoreValue = findValue(['score', 'points', 'mark']);
       // ExcelJS might return a formula object or a number
@@ -41,31 +63,47 @@ export const parseGradeFile = async (file: File): Promise<GradeRecord[]> => {
         scoreNum = parseFloat(String(scoreValue || '0'));
       }
       
-      const passingScore = 75;
+      const foundPassingScore = findValue(['passinggrade', 'threshold', 'passingscore', 'passmark', 'minscore', 'requiredscore', 'passing', 'target', 'min']);
+      let passingScore = 75;
+      if (typeof foundPassingScore === 'number') {
+        passingScore = foundPassingScore;
+      } else if (foundPassingScore && typeof foundPassingScore === 'object' && 'result' in foundPassingScore) {
+        passingScore = Number(foundPassingScore.result);
+      } else if (foundPassingScore) {
+        passingScore = parseFloat(String(foundPassingScore));
+      }
+      if (isNaN(passingScore)) passingScore = 75;
 
       return {
-        studentId: String(findValue(['studentid', 'studentno', 'id']) || ''),
-        courseId: String(findValue(['courseid', 'course', 'subject']) || ''),
-        sectionId: String(findValue(['sectionid', 'section', 'class']) || ''),
-        assignmentId: String(findValue(['assignmentid', 'assignment', 'task']) || ''),
+        studentId,
+        courseId,
+        sectionId: String(findValue(['sectionid', 'section', 'class']) || 'Default'),
+        assignmentId: String(findValue(['assignmentid', 'assignment', 'task']) || 'Default'),
         score: isNaN(scoreNum) ? 0 : scoreNum,
         grade: String(findValue(['grade', 'lettergrade']) || (scoreNum >= passingScore ? 'P' : 'F')),
         passingScore: passingScore
-      };
-    });
+      } as GradeRecord;
+    }).filter((r): r is GradeRecord => r !== null);
 
-    return records.filter(r => r.studentId && r.courseId);
+    if (records.length === 0) {
+      throw new Error('No valid grade records found. Please check your Excel file headers (Student ID, Course ID, Score, etc.).');
+    }
+
+    return records;
   } catch (err) {
     console.error('Excel parsing error:', err);
     throw new Error('Failed to parse Excel file. Please ensure it is a valid .xlsx file.');
   }
 };
 
-export const calculateSummary = (records: GradeRecord[]): any => {
+export const calculateSummary = (records: GradeRecord[], thresholds?: Record<string, number>): any => {
   if (records.length === 0) return null;
 
   const total = records.length;
-  const passCount = records.filter(r => r.score >= (r.passingScore || 75)).length;
+  const passCount = records.filter(r => {
+    const threshold = thresholds?.[r.assignmentId] || r.passingScore || 75;
+    return r.score >= threshold;
+  }).length;
   const failCount = total - passCount;
   const averageScore = records.reduce((acc, r) => acc + r.score, 0) / total;
 

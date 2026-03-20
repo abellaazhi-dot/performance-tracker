@@ -26,10 +26,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onDataLoaded }) => {
 
     try {
       setError(null);
-      setFileName(file.name);
       const data = await parseGradeFile(file);
+      setFileName(file.name);
       onDataLoaded(data);
     } catch (err: any) {
+      setFileName(null);
       setError(err.message);
     }
   };
