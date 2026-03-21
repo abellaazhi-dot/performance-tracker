@@ -56,40 +56,43 @@ export const CurriculumMap: React.FC<CurriculumMapProps> = ({
   };
 
   const ploData = useMemo(() => {
-    return plos.map(plo => {
-      // Find all assignments mapped to this PLO
-      const mappedAssignments = mappings.filter(m => m.ploMappings[plo.id]);
-      
-      if (mappedAssignments.length === 0) return { name: plo.label || plo.name, value: 0 };
+    return plos
+      .map(plo => {
+        // Find all assignments mapped to this PLO with an asterisk
+        const mappedAssignments = mappings.filter(m => m.ploMappings[plo.id] === '*');
+        
+        if (mappedAssignments.length === 0) return null;
 
-      const passRates = mappedAssignments.map(m => {
-        const assignmentRecords = filteredRecords.filter(r => 
-          r.assignmentId === m.assignmentId && r.courseId === m.courseId
-        );
-        if (assignmentRecords.length === 0) return 0;
-        const passCount = assignmentRecords.filter(r => r.score >= m.passingGrade).length;
-        return (passCount / assignmentRecords.length) * 100;
-      });
+        const passRates = mappedAssignments.map(m => {
+          const assignmentRecords = filteredRecords.filter(r => 
+            r.assignmentId === m.assignmentId && r.courseId === m.courseId
+          );
+          if (assignmentRecords.length === 0) return 0;
+          const passCount = assignmentRecords.filter(r => r.score >= m.passingGrade).length;
+          return (passCount / assignmentRecords.length) * 100;
+        });
 
-      const averagePassRate = passRates.reduce((acc, val) => acc + val, 0) / passRates.length;
-      return { name: plo.label || plo.name, value: Math.round(averagePassRate) };
-    });
+        const averagePassRate = passRates.reduce((acc, val) => acc + val, 0) / passRates.length;
+        return { name: plo.label || plo.name, value: Math.round(averagePassRate) };
+      })
+      .filter((d): d is { name: string; value: number } => d !== null);
   }, [plos, mappings, filteredRecords]);
 
   const ctData = useMemo(() => {
-    return cts.map(ct => {
-      const plosInCt = plos.filter(p => p.ctId === ct.id);
-      const ploValues = plosInCt.map(p => {
-        const data = ploData.find(d => d.name === (p.label || p.name));
-        return data ? data.value : 0;
-      });
-      
-      const averageValue = ploValues.length > 0 
-        ? ploValues.reduce((acc, val) => acc + val, 0) / ploValues.length 
-        : 0;
+    return cts
+      .map(ct => {
+        const plosInCt = plos.filter(p => p.ctId === ct.id);
+        // Only consider PLOs that are currently active in ploData (those with mappings)
+        const activePloValues = plosInCt
+          .map(p => ploData.find(d => d.name === (p.label || p.name)))
+          .filter((d): d is { name: string; value: number } => d !== undefined);
         
-      return { name: ct.label || ct.name, value: Math.round(averageValue) };
-    });
+        if (activePloValues.length === 0) return null;
+        
+        const averageValue = activePloValues.reduce((acc, val) => acc + val.value, 0) / activePloValues.length;
+        return { name: ct.label || ct.name, value: Math.round(averageValue) };
+      })
+      .filter((d): d is { name: string; value: number } => d !== null);
   }, [cts, plos, ploData]);
 
   return (
@@ -118,7 +121,19 @@ export const CurriculumMap: React.FC<CurriculumMapProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+      {plos.length === 0 ? (
+        <div className="bg-white p-12 rounded-3xl border border-black/5 text-center shadow-sm">
+          <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <TableIcon className="w-8 h-8 text-slate-400" />
+          </div>
+          <h3 className="text-lg font-semibold text-slate-900 mb-2">No PLOs Detected</h3>
+          <p className="text-slate-500 max-w-md mx-auto">
+            We couldn't find any PLO definitions in your Excel file. 
+            Please ensure your file includes "Specific PLO" and "Specific CT" columns in the LEGEND section.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -247,6 +262,7 @@ export const CurriculumMap: React.FC<CurriculumMapProps> = ({
           </motion.div>
         </div>
       </div>
+      )}
     </div>
   );
 };

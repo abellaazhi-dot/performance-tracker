@@ -70,7 +70,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {paginatedRecords.map((record, index) => {
-              const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 75;
+              const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 80;
               const passed = record.score >= threshold;
               return (
                 <tr key={index} className="hover:bg-slate-50/30 transition-colors duration-200">

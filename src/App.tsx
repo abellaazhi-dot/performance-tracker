@@ -25,25 +25,11 @@ import { CurriculumMap } from './components/CurriculumMap';
 import { GradeRecord, CurriculumMapping, PLO, CT } from './types';
 import { calculateSummary } from './utils/gradeParser';
 
-const INITIAL_PLOS: PLO[] = [
-  { id: 'PLO1', name: 'PLO1', ctId: 'CT1' },
-  { id: 'PLO2', name: 'PLO2', ctId: 'CT1' },
-  { id: 'PLO3', name: 'PLO3', ctId: 'CT2' },
-  { id: 'PLO4', name: 'PLO4', ctId: 'CT1' },
-  { id: 'PLO5', name: 'PLO5', ctId: 'CT3' },
-];
-
-const INITIAL_CTS: CT[] = [
-  { id: 'CT1', name: 'CT1' },
-  { id: 'CT2', name: 'CT2' },
-  { id: 'CT3', name: 'CT3' },
-];
-
 export default function App() {
   const [data, setData] = useState<GradeRecord[]>([]);
   const [view, setView] = useState<'dashboard' | 'curriculum-map'>('dashboard');
-  const [plos, setPlos] = useState<PLO[]>(INITIAL_PLOS);
-  const [cts, setCts] = useState<CT[]>(INITIAL_CTS);
+  const [plos, setPlos] = useState<PLO[]>([]);
+  const [cts, setCts] = useState<CT[]>([]);
   const [mappings, setMappings] = useState<CurriculumMapping[]>([]);
   const [isThresholdsConfirmed, setIsThresholdsConfirmed] = useState(false);
   const [filters, setFilters] = useState({
@@ -63,7 +49,7 @@ export default function App() {
     } else {
       data.forEach(r => {
         if (!mapping[r.assignmentId]) {
-          mapping[r.assignmentId] = r.passingScore || 75;
+          mapping[r.assignmentId] = r.passingScore || 80;
         }
       });
     }
@@ -138,7 +124,7 @@ export default function App() {
               courseId,
               assignmentId,
               ploMappings: {},
-              passingGrade: firstRecord?.passingScore || 75
+              passingGrade: firstRecord?.passingScore || 80
             });
             changed = true;
           }
@@ -157,7 +143,7 @@ export default function App() {
       const matchesSearch = record.studentId.toLowerCase().includes(filters.search.toLowerCase()) ||
                            record.courseId.toLowerCase().includes(filters.search.toLowerCase());
       
-      const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 75;
+      const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 80;
       const passed = record.score >= threshold;
       const matchesStatus = filters.status === 'all' || 
                            (filters.status === 'passed' ? passed : !passed);
@@ -200,9 +186,11 @@ export default function App() {
           </p>
         </motion.div>
         
-        <FileUpload onDataLoaded={(newData) => {
-          setData(newData);
-          setMappings([]);
+        <FileUpload onDataLoaded={(parsedData) => {
+          setData(parsedData.records);
+          setPlos(parsedData.plos);
+          setCts(parsedData.cts);
+          setMappings(parsedData.mappings);
           setIsThresholdsConfirmed(false);
         }} />
         

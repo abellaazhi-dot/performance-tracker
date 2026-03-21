@@ -36,7 +36,7 @@ export const ThresholdSetup: React.FC<ThresholdSetupProps> = ({
             <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
             <p>
               These thresholds will determine the pass/fail status for all students. 
-              We've pre-filled them with 75% as base threshold, but please verify them below.
+              Passing grades are determined based on values inside the Excel file, but please verify them below.
             </p>
           </div>
         </div>

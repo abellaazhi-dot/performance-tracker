@@ -21,7 +21,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
       acc[record.assignmentId] = { name: record.assignmentId, total: 0, passed: 0 };
     }
     acc[record.assignmentId].total += 1;
-    const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 75;
+    const threshold = assignmentThresholds[record.assignmentId] || record.passingScore || 80;
     if (record.score >= threshold) {
       acc[record.assignmentId].passed += 1;
     }
@@ -35,7 +35,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
   }));
 
   // 2. Overall Pass vs Fail (Pie Chart)
-  const passCount = records.filter(r => r.score >= (assignmentThresholds[r.assignmentId] || r.passingScore || 75)).length;
+  const passCount = records.filter(r => r.score >= (assignmentThresholds[r.assignmentId] || r.passingScore || 80)).length;
   const failCount = records.length - passCount;
   const pieData = [
     { name: 'Passed', value: passCount },
@@ -56,7 +56,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
         name: id,
         avgScore: avgScore,
         fullMark: 100,
-        threshold: assignmentThresholds[id] || 75 // Dynamic passing threshold reference
+        threshold: assignmentThresholds[id] || 80 // Dynamic passing threshold reference
       };
     });
 
@@ -64,7 +64,7 @@ export const GradeCharts: React.FC<GradeChartsProps> = ({ records, allAssignment
     if (data.length < 3) {
       const padded = [...data];
       while (padded.length < 3) {
-        padded.push({ name: ' ', avgScore: 0, fullMark: 100, threshold: 75 });
+        padded.push({ name: ' ', avgScore: 0, fullMark: 100, threshold: 80 });
       }
       return padded;
     }

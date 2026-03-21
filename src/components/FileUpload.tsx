@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Upload, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
-import { parseGradeFile } from '../utils/gradeParser';
+import { parseGradeFile, ParsedData } from '../utils/gradeParser';
 import { GradeRecord } from '../types';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -10,7 +10,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface FileUploadProps {
-  onDataLoaded: (data: GradeRecord[]) => void;
+  onDataLoaded: (data: ParsedData) => void;
 }
 
 export const FileUpload: React.FC<FileUploadProps> = ({ onDataLoaded }) => {
